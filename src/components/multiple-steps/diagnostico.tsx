@@ -58,6 +58,15 @@ function sanitizePhone(value: string): string {
   return hasCountryCode ? `+${digits}` : digits;
 }
 
+function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export function DiagnosticoForm() {
   const [step, setStep] = useState<Step>('intro');
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -100,9 +109,16 @@ export function DiagnosticoForm() {
       const node = resultCardRef.current;
       if (!node) return;
       try {
-        const blobPromise = toBlob(node, { pixelRatio: 2, backgroundColor: '#000000' });
+        const blobPromise = toBlob(node, {
+          pixelRatio: 2,
+          backgroundColor: '#000000',
+          // Las tipografías son de Google Fonts (cross-origin): intentar embeberlas dispara
+          // errores de CORS al leer sus cssRules y puede demorar la captura lo suficiente
+          // como para pisar el timeout de abajo. La captura usa la fuente de sistema en su lugar.
+          skipFonts: true,
+        });
         const timeoutPromise = new Promise<null>((resolve) =>
-          setTimeout(() => resolve(null), 6000),
+          setTimeout(() => resolve(null), 9000),
         );
         const blob = await Promise.race([blobPromise, timeoutPromise]);
         if (!blob) throw new Error('capture_failed');
@@ -114,7 +130,8 @@ export function DiagnosticoForm() {
         const res = await fetch('/api/diagnostico/screenshot', { method: 'POST', body: formData });
         if (!res.ok) throw new Error('upload_failed');
 
-        setScreenshotPageUrl(`${window.location.origin}/resultado/${leadRowId}`);
+        const slug = `${slugify(leadName) || 'lead'}-${leadRowId}`;
+        setScreenshotPageUrl(`${window.location.origin}/resultado-${slug}`);
       } catch (err) {
         console.error('[diagnostico] no se pudo generar/subir la captura', err);
       }
@@ -254,7 +271,7 @@ export function DiagnosticoForm() {
 
   const ctaMessage = result
     ? screenshotPageUrl
-      ? `${result.baseMessage}\nMi resultado: ${screenshotPageUrl}`
+      ? `${result.baseMessage}\n${screenshotPageUrl}`
       : result.baseMessage
     : '';
   const ctaHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(ctaMessage)}`;

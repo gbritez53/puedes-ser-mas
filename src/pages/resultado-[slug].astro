@@ -9,7 +9,10 @@ export const prerender = false;
 
 const WHATSAPP_NUMBER = '5491134785986';
 
-const id = parseInt(Astro.params.id ?? '', 10);
+// El slug es "{nombre-slugificado}-{id}"; el nombre es solo cosmético, lo único
+// que se usa para buscar la fila es el número al final.
+const slugMatch = (Astro.params.slug ?? '').match(/-(\d+)$/);
+const id = slugMatch ? parseInt(slugMatch[1], 10) : NaN;
 
 if (!Number.isFinite(id) || id <= 0) {
   return new Response('Not Found', { status: 404 });
