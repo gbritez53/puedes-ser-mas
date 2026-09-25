@@ -1,7 +1,11 @@
 import { defineMiddleware } from 'astro:middleware';
+import { ADMIN_SESSION_COOKIE, sessionToken } from '@/lib/admin-auth';
 
-// Protege /admin con HTTP Basic Auth (una sola contraseña compartida, sin cuentas de
-// usuario) — el navegador muestra su propio prompt de login nativo.
+// Protege /admin con una página de login propia (cookie de sesión), en vez del
+// diálogo nativo de Basic Auth del navegador. /admin/login y /admin/logout quedan
+// siempre accesibles para que el flujo de entrar/salir nunca quede trabado.
+const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/logout'];
+
 export const onRequest = defineMiddleware(async (context, next) => {
   if (!context.url.pathname.startsWith('/admin')) {
     return next();
@@ -12,14 +16,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return new Response('Admin no configurado: falta ADMIN_PASSWORD.', { status: 503 });
   }
 
-  const expected = `Basic ${Buffer.from(`admin:${password}`).toString('base64')}`;
-  const authHeader = context.request.headers.get('authorization');
+  const authenticated = context.cookies.get(ADMIN_SESSION_COOKIE)?.value === sessionToken(password);
+  const isPublicPath = PUBLIC_ADMIN_PATHS.includes(context.url.pathname);
 
-  if (authHeader !== expected) {
-    return new Response('Autenticación requerida', {
-      status: 401,
-      headers: { 'WWW-Authenticate': 'Basic realm="Admin Puedes Ser Más"' },
-    });
+  if (context.url.pathname === '/admin/login' && authenticated) {
+    return context.redirect('/admin');
+  }
+
+  if (!isPublicPath && !authenticated) {
+    return context.redirect('/admin/login');
   }
 
   return next();

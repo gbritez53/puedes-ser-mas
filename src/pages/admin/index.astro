@@ -35,8 +35,15 @@ function formatDate(date: Date): string {
   description="Panel interno de leads del diagnóstico y las admisiones."
 >
   <main class="mx-auto max-w-6xl px-4 py-10">
-    <h1 class="mb-1 font-heading text-3xl text-white">Panel de leads</h1>
-    <p class="mb-10 font-body text-sm text-text-variant">Uso interno — no indexado.</p>
+    <div class="mb-10 flex items-start justify-between gap-4">
+      <div>
+        <h1 class="mb-1 font-heading text-3xl text-white">Panel de leads</h1>
+        <p class="font-body text-sm text-text-variant">Uso interno — no indexado.</p>
+      </div>
+      <a href="/admin/logout" class="font-body text-sm text-text-variant underline hover:text-cta">
+        Cerrar sesión
+      </a>
+    </div>
 
     <section class="mb-14">
       <h2 class="mb-4 font-heading text-xl text-cta">

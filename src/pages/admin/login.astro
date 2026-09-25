@@ -1,0 +1,68 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import DarkGradientBg from '@/components/blocks/DarkGradientBg.astro';
+import { ADMIN_SESSION_COOKIE, sessionToken } from '@/lib/admin-auth';
+
+export const prerender = false;
+
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const password = import.meta.env.ADMIN_PASSWORD;
+  const form = await Astro.request.formData();
+  const entered = String(form.get('password') ?? '');
+
+  if (password && entered === password) {
+    Astro.cookies.set(ADMIN_SESSION_COOKIE, sessionToken(password), {
+      httpOnly: true,
+      secure: import.meta.env.PROD,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+    });
+    return Astro.redirect('/admin');
+  }
+  error = 'Contraseña incorrecta.';
+}
+---
+
+<BaseLayout title="Ingresar — Puedes Ser Más" description="Panel interno de leads.">
+  <DarkGradientBg>
+    <main class="flex min-h-screen flex-col items-center justify-center px-6 py-12">
+      <div class="relative mb-8">
+        <div class="absolute inset-0 -z-10 animate-pulse rounded-full bg-cta/40 blur-2xl"></div>
+        <img src="/assets/logo.png" alt="Puedes Ser Más" class="size-20 rounded-full" />
+      </div>
+
+      <h1 class="mb-2 text-center font-heading text-3xl text-white">Panel interno</h1>
+      <p class="mb-8 text-center font-body text-sm text-text-variant">
+        Solo para el equipo de Puedes Ser Más.
+      </p>
+
+      <form method="POST" class="w-full max-w-sm">
+        <label
+          for="password"
+          class="mb-1.5 block font-body text-xs font-bold uppercase tracking-wide text-text-variant"
+        >
+          Contraseña
+        </label>
+        <input
+          id="password"
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+          autofocus
+          class={`mb-4 w-full rounded-xl border-2 bg-surface px-5 py-3 font-body text-[15px] text-white outline-none focus:border-cta ${error ? 'border-cta' : 'border-line'}`}
+        />
+        {error && <p class="mb-4 font-body text-[13px] font-semibold text-cta">{error}</p>}
+        <button
+          type="submit"
+          class="btn-lift block w-full rounded-xl bg-cta px-4 py-3 text-center font-body text-base font-bold text-white transition-colors hover:bg-cta-hover"
+        >
+          Entrar
+        </button>
+      </form>
+    </main>
+  </DarkGradientBg>
+</BaseLayout>
