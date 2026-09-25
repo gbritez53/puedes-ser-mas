@@ -1,0 +1,128 @@
+---
+import { desc } from 'drizzle-orm';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { db } from '@/db/client';
+import { diagnosticos, admissions } from '@/db/schema';
+import { LEVEL_INFO, type Level } from '@/content/diagnostico';
+import { slugify } from '@/lib/slug';
+
+export const prerender = false;
+
+const diagnosticosRows = await db
+  .select()
+  .from(diagnosticos)
+  .orderBy(desc(diagnosticos.createdAt))
+  .limit(300);
+
+const admissionsRows = await db
+  .select()
+  .from(admissions)
+  .orderBy(desc(admissions.createdAt))
+  .limit(300);
+
+function levelName(level: string | null): string {
+  if (!level) return '—';
+  return level in LEVEL_INFO ? LEVEL_INFO[level as Level].name : level;
+}
+
+function formatDate(date: Date): string {
+  return new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+}
+---
+
+<BaseLayout
+  title="Panel de leads — Puedes Ser Más"
+  description="Panel interno de leads del diagnóstico y las admisiones."
+>
+  <main class="mx-auto max-w-6xl px-4 py-10">
+    <h1 class="mb-1 font-heading text-3xl text-white">Panel de leads</h1>
+    <p class="mb-10 font-body text-sm text-text-variant">Uso interno — no indexado.</p>
+
+    <section class="mb-14">
+      <h2 class="mb-4 font-heading text-xl text-cta">
+        Diagnóstico <span class="text-text-variant">({diagnosticosRows.length})</span>
+      </h2>
+      <div class="overflow-x-auto rounded-xl border border-line">
+        <table class="w-full text-left font-body text-sm">
+          <thead class="bg-surface text-text-variant">
+            <tr>
+              <th class="px-4 py-2.5 font-semibold">Fecha</th>
+              <th class="px-4 py-2.5 font-semibold">Nombre</th>
+              <th class="px-4 py-2.5 font-semibold">Contacto</th>
+              <th class="px-4 py-2.5 font-semibold">Nivel recomendado</th>
+              <th class="px-4 py-2.5 font-semibold">Completó</th>
+              <th class="px-4 py-2.5 font-semibold">Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              diagnosticosRows.map((row) => (
+                <tr class="border-t border-line">
+                  <td class="whitespace-nowrap px-4 py-2.5 text-text-muted">
+                    {formatDate(row.createdAt)}
+                  </td>
+                  <td class="px-4 py-2.5 text-white">{row.name}</td>
+                  <td class="px-4 py-2.5 text-text-muted">
+                    {row.phone && <div>{row.phone}</div>}
+                    {row.email && <div>{row.email}</div>}
+                  </td>
+                  <td class="px-4 py-2.5 text-text-muted">{levelName(row.level)}</td>
+                  <td class="px-4 py-2.5">{row.completed ? '✅' : '—'}</td>
+                  <td class="px-4 py-2.5">
+                    {row.screenshotUrl && (
+                      <a
+                        href={`/resultado-${slugify(row.name) || 'lead'}-${row.id}`}
+                        target="_blank"
+                        rel="noopener"
+                        class="font-semibold text-cta underline"
+                      >
+                        Ver captura
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-4 font-heading text-xl text-cta">
+        Admisión <span class="text-text-variant">({admissionsRows.length})</span>
+      </h2>
+      <div class="overflow-x-auto rounded-xl border border-line">
+        <table class="w-full text-left font-body text-sm">
+          <thead class="bg-surface text-text-variant">
+            <tr>
+              <th class="px-4 py-2.5 font-semibold">Fecha</th>
+              <th class="px-4 py-2.5 font-semibold">Nombre</th>
+              <th class="px-4 py-2.5 font-semibold">Contacto</th>
+              <th class="px-4 py-2.5 font-semibold">Diplomado</th>
+              <th class="px-4 py-2.5 font-semibold">Desafío principal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              admissionsRows.map((row) => (
+                <tr class="border-t border-line">
+                  <td class="whitespace-nowrap px-4 py-2.5 text-text-muted">
+                    {formatDate(row.createdAt)}
+                  </td>
+                  <td class="px-4 py-2.5 text-white">{row.name}</td>
+                  <td class="px-4 py-2.5 text-text-muted">
+                    <div>{row.phone}</div>
+                    {row.email && <div>{row.email}</div>}
+                  </td>
+                  <td class="px-4 py-2.5 text-text-muted">{row.diplomado}</td>
+                  <td class="px-4 py-2.5 text-text-muted">{row.desafioPrincipal}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
+import { slugify } from '@/lib/slug';
 import {
   questions,
   CHECKPOINT_AFTER_INDEX,
@@ -56,15 +57,6 @@ function sanitizePhone(value: string): string {
   const hasCountryCode = value.trimStart().startsWith('+');
   const digits = value.replace(/\D/g, '');
   return hasCountryCode ? `+${digits}` : digits;
-}
-
-function slugify(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 export function DiagnosticoForm() {

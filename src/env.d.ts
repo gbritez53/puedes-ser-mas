@@ -4,6 +4,7 @@
 interface ImportMetaEnv {
   readonly TURSO_DATABASE_URL: string;
   readonly TURSO_AUTH_TOKEN: string;
+  readonly ADMIN_PASSWORD: string | undefined;
   readonly PUBLIC_SITE_URL: string;
   readonly PUBLIC_GA_ID: string | undefined;
   readonly ADMISSION_RATE_LIMIT_PER_HOUR: string | undefined;
