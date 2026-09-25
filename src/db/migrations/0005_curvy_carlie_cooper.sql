@@ -1,0 +1,1 @@
+ALTER TABLE `diagnosticos` ADD `screenshot_url` text;

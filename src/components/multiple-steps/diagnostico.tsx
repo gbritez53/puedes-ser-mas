@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { toBlob } from 'html-to-image';
 import {
   BarChart3,
   ChevronLeft,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
 import {
   questions,
   CHECKPOINT_AFTER_INDEX,
@@ -38,12 +40,12 @@ const METRIC_ICON: Record<Metric, typeof Target> = {
   accion: Rocket,
 };
 
-type Step = 'intro' | 'question' | 'checkpoint' | 'result';
+type Step = 'intro' | 'question' | 'checkpoint' | 'processing' | 'result';
 
 type ResultData = {
   painSentence: string;
   profile: DiagnosticoProfile;
-  ctaHref: string;
+  baseMessage: string;
 };
 
 function emptyAnswers(): Answers {
@@ -74,14 +76,52 @@ export function DiagnosticoForm() {
   const [result, setResult] = useState<ResultData | null>(null);
   const [barsAnimated, setBarsAnimated] = useState(false);
 
+  const resultCardRef = useRef<HTMLDivElement>(null);
+  const screenshotStartedRef = useRef(false);
+  const [screenshotPageUrl, setScreenshotPageUrl] = useState<string | null>(null);
+
   useEffect(() => {
-    if (step !== 'result') {
+    if (step !== 'processing' && step !== 'result') {
       setBarsAnimated(false);
       return;
     }
     const timer = setTimeout(() => setBarsAnimated(true), 250);
     return () => clearTimeout(timer);
   }, [step]);
+
+  // El card de resultado se renderiza (fuera de pantalla) ya durante 'processing', así se puede
+  // capturar y subir a Blob mientras el usuario ve el ProgressiveFluxLoader. Ese loader es quien
+  // decide cuándo pasar a 'result' (su onComplete) — acá solo nos ocupamos de la captura.
+  useEffect(() => {
+    if (step !== 'processing' || !leadRowId || screenshotStartedRef.current) return;
+    screenshotStartedRef.current = true;
+
+    const captureTimer = setTimeout(async () => {
+      const node = resultCardRef.current;
+      if (!node) return;
+      try {
+        const blobPromise = toBlob(node, { pixelRatio: 2, backgroundColor: '#000000' });
+        const timeoutPromise = new Promise<null>((resolve) =>
+          setTimeout(() => resolve(null), 6000),
+        );
+        const blob = await Promise.race([blobPromise, timeoutPromise]);
+        if (!blob) throw new Error('capture_failed');
+
+        const formData = new FormData();
+        formData.append('id', String(leadRowId));
+        formData.append('image', blob, 'resultado.png');
+
+        const res = await fetch('/api/diagnostico/screenshot', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error('upload_failed');
+
+        setScreenshotPageUrl(`${window.location.origin}/resultado/${leadRowId}`);
+      } catch (err) {
+        console.error('[diagnostico] no se pudo generar/subir la captura', err);
+      }
+    }, 1600);
+
+    return () => clearTimeout(captureTimer);
+  }, [step, leadRowId]);
 
   const q = questions[questionIndex];
   const answer = answers[q.id];
@@ -198,23 +238,26 @@ export function DiagnosticoForm() {
 
     setSubmittingResult(false);
 
-    const message = encodeURIComponent(
+    const baseMessage =
       `Hola Claudio, soy ${name}. Hice el Diagnóstico de Claridad de Puedes Ser Más.\n` +
-        `Lo que me está frenando: ${painSentence}.\n` +
-        `Nivel de mentoría recomendado: ${info.name}.\n` +
-        `WhatsApp: ${leadPhone.trim()}${leadEmail.trim() ? `\nEmail: ${leadEmail.trim()}` : ''}`,
-    );
+      `Lo que me está frenando: ${painSentence}.\n` +
+      `Nivel de mentoría recomendado: ${info.name}.\n` +
+      `WhatsApp: ${leadPhone.trim()}${leadEmail.trim() ? `\nEmail: ${leadEmail.trim()}` : ''}`;
 
-    setResult({
-      painSentence,
-      profile,
-      ctaHref: `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`,
-    });
-    setStep('result');
+    setResult({ painSentence, profile, baseMessage });
+    // Sin leadRowId no hay a qué fila atar la captura, así que no tiene sentido pasar por 'processing'.
+    setStep(leadRowId ? 'processing' : 'result');
   }
 
   const totalSteps = questions.length;
   const progressPct = ((questionIndex + 1) / totalSteps) * 100;
+
+  const ctaMessage = result
+    ? screenshotPageUrl
+      ? `${result.baseMessage}\nMi resultado: ${screenshotPageUrl}`
+      : result.baseMessage
+    : '';
+  const ctaHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(ctaMessage)}`;
 
   return (
     <div className="mx-auto my-auto w-full max-w-2xl">
@@ -443,8 +486,31 @@ export function DiagnosticoForm() {
         </div>
       )}
 
-      {step === 'result' && result && (
-        <div className="offer-in">
+      {step === 'processing' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg px-6">
+          <ProgressiveFluxLoader
+            duration={13}
+            loop={false}
+            onComplete={() => setStep('result')}
+            phases={[
+              { at: 0, label: 'analizando tus respuestas' },
+              { at: 30, label: 'calculando tu perfil' },
+              { at: 65, label: 'armando tu diagnóstico' },
+              { at: 90, label: 'casi listo' },
+            ]}
+          />
+        </div>
+      )}
+
+      {(step === 'processing' || step === 'result') && result && (
+        <div
+          className={step === 'result' ? 'offer-in' : undefined}
+          style={
+            step === 'processing'
+              ? { position: 'fixed', top: 0, left: '-9999px', width: '42rem' }
+              : undefined
+          }
+        >
           <div className="relative mb-6 text-center">
             <div className="relative mx-auto w-fit">
               <div className="absolute inset-0 -z-10 animate-pulse rounded-full bg-cta/40 blur-2xl" />
@@ -460,7 +526,10 @@ export function DiagnosticoForm() {
             </p>
           </div>
 
-          <div className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-surface to-black p-6 sm:p-8">
+          <div
+            ref={resultCardRef}
+            className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-surface to-black p-6 sm:p-8"
+          >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,_color-mix(in_srgb,_var(--color-cta)_20%,_transparent),_transparent_70%)]" />
 
             <div className="relative">
@@ -553,7 +622,7 @@ export function DiagnosticoForm() {
               </p>
 
               <a
-                href={result.ctaHref}
+                href={ctaHref}
                 target="_blank"
                 rel="noopener"
                 className="btn-lift pulse-cta block w-full whitespace-nowrap rounded-xl bg-cta px-4 py-5 text-center font-body text-base font-bold text-white transition-colors hover:bg-cta-hover"

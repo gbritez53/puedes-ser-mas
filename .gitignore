@@ -52,3 +52,5 @@ knowledge/
 # ─── Testing ─────────────────────────────────────────────────────────────────
 coverage/
 .vitest-results/
+.vercel
+.env*

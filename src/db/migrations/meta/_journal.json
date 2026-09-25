@@ -36,6 +36,13 @@
       "when": 1789758467291,
       "tag": "0004_diagnostico_checkpoint",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1790334849124,
+      "tag": "0005_curvy_carlie_cooper",
+      "breakpoints": true
     }
   ]
 }

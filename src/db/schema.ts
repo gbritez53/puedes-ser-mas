@@ -34,6 +34,8 @@ export const diagnosticos = sqliteTable('diagnosticos', {
   // JSON.stringify de { question, selected, other }[] con todas las respuestas, para dar contexto completo antes de la llamada.
   answers: text('answers'),
   completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
+  // URL pública en Vercel Blob de la captura del resultado, generada al terminar el diagnóstico.
+  screenshotUrl: text('screenshot_url'),
   ipHash: text('ip_hash'),
   userAgent: text('user_agent'),
   createdAt: integer('created_at', { mode: 'timestamp' })

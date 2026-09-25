@@ -1,0 +1,55 @@
+---
+import { eq } from 'drizzle-orm';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { db } from '@/db/client';
+import { diagnosticos } from '@/db/schema';
+import { LEVEL_INFO, type Level } from '@/content/diagnostico';
+
+export const prerender = false;
+
+const WHATSAPP_NUMBER = '5491134785986';
+
+const id = parseInt(Astro.params.id ?? '', 10);
+
+if (!Number.isFinite(id) || id <= 0) {
+  return new Response('Not Found', { status: 404 });
+}
+
+const [row] = await db.select().from(diagnosticos).where(eq(diagnosticos.id, id)).limit(1);
+
+if (!row || !row.screenshotUrl) {
+  return new Response('Not Found', { status: 404 });
+}
+
+const levelInfo = row.level && row.level in LEVEL_INFO ? LEVEL_INFO[row.level as Level] : null;
+
+const waMessage = encodeURIComponent(`Hola Claudio, quiero mi mentoría gratuita.`);
+const waHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${waMessage}`;
+---
+
+<BaseLayout
+  title={`Resultado del diagnóstico de ${row.name} — Puedes Ser Más`}
+  description={`${row.name} hizo el Diagnóstico de Claridad de Puedes Ser Más${levelInfo ? ` y le recomendamos: ${levelInfo.name}` : ''}.`}
+  ogImage={row.screenshotUrl}
+>
+  <main
+    class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-12 text-center"
+  >
+    <p class="mb-4 font-heading text-xs tracking-[4px] text-text-variant uppercase">
+      Diagnóstico de Claridad
+    </p>
+    <img
+      src={row.screenshotUrl}
+      alt={`Resultado del diagnóstico de ${row.name}`}
+      class="mb-8 w-full rounded-3xl border border-line shadow-[0_0_60px_rgba(196,23,24,0.25)]"
+    />
+    <a
+      href={waHref}
+      target="_blank"
+      rel="noopener"
+      class="btn-lift pulse-cta block w-full whitespace-nowrap rounded-xl bg-cta px-4 py-5 text-center font-body text-base font-bold text-white transition-colors hover:bg-cta-hover"
+    >
+      Quiero mi mentoría gratuita →
+    </a>
+  </main>
+</BaseLayout>
