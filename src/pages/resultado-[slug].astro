@@ -7,8 +7,6 @@ import { LEVEL_INFO, type Level } from '@/content/diagnostico';
 
 export const prerender = false;
 
-const WHATSAPP_NUMBER = '5491134785986';
-
 // El slug es "{nombre-slugificado}-{id}"; el nombre es solo cosmético, lo único
 // que se usa para buscar la fila es el número al final.
 const slugMatch = (Astro.params.slug ?? '').match(/-(\d+)$/);
@@ -25,9 +23,6 @@ if (!row || !row.screenshotUrl) {
 }
 
 const levelInfo = row.level && row.level in LEVEL_INFO ? LEVEL_INFO[row.level as Level] : null;
-
-const waMessage = encodeURIComponent(`Hola Claudio, quiero mi mentoría gratuita.`);
-const waHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${waMessage}`;
 ---
 
 <BaseLayout
@@ -44,15 +39,7 @@ const waHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${waMessage}`;
     <img
       src={row.screenshotUrl}
       alt={`Resultado del diagnóstico de ${row.name}`}
-      class="mb-8 w-full rounded-3xl border border-line shadow-[0_0_60px_rgba(196,23,24,0.25)]"
+      class="w-full rounded-3xl border border-line shadow-[0_0_60px_rgba(196,23,24,0.25)]"
     />
-    <a
-      href={waHref}
-      target="_blank"
-      rel="noopener"
-      class="btn-lift pulse-cta block w-full whitespace-nowrap rounded-xl bg-cta px-4 py-5 text-center font-body text-base font-bold text-white transition-colors hover:bg-cta-hover"
-    >
-      Quiero mi mentoría gratuita →
-    </a>
   </main>
 </BaseLayout>
