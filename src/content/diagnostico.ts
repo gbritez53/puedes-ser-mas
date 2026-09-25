@@ -369,22 +369,46 @@ const CATEGORY_TO_METRIC: Record<Category, Metric> = {
   liderazgo: 'accion',
 };
 
+// Presupuesto de impacto por pregunta (magnitud pensada para que marcar 1 sola opción
+// pese igual que antes). Se reparte entre las opciones marcadas usando raíz cuadrada:
+// marcar 1 pega fuerte y puntual en una métrica; marcar varias reparte el impacto entre
+// más métricas, cada una más suave — así el resultado varía según qué y cuánto marcás,
+// en vez de que "marcar todo" empuje siempre todas las métricas al piso por igual.
+const PAIN_BUDGET = 18;
+const STRENGTH_BUDGET = 15;
+const Q4_BUDGET = 8;
+
+function distributeBudget(budget: number, count: number): number {
+  return count > 0 ? budget / Math.sqrt(count) : 0;
+}
+
 export function computeMetrics(answers: Answers): Record<Metric, number> {
   const scores: Record<Metric, number> = { proposito: 65, enfoque: 65, confianza: 65, accion: 65 };
 
   ['q1', 'q2', 'q3', 'q5'].forEach((qid) => {
-    collectSelectedOptions(answers, qid).forEach((opt) => {
-      if (opt.category && opt.pain) scores[CATEGORY_TO_METRIC[opt.category]] -= 18;
-      if (opt.strength) scores[CATEGORY_TO_METRIC[opt.strength]] += 15;
+    const selected = collectSelectedOptions(answers, qid);
+    const painOptions = selected.filter((opt) => opt.category && opt.pain);
+    const strengthOptions = selected.filter((opt) => opt.strength);
+
+    const painImpact = distributeBudget(PAIN_BUDGET, painOptions.length);
+    painOptions.forEach((opt) => {
+      scores[CATEGORY_TO_METRIC[opt.category!]] -= painImpact;
+    });
+
+    const strengthImpact = distributeBudget(STRENGTH_BUDGET, strengthOptions.length);
+    strengthOptions.forEach((opt) => {
+      scores[CATEGORY_TO_METRIC[opt.strength!]] += strengthImpact;
     });
   });
 
-  collectSelectedOptions(answers, 'q4').forEach((opt) => {
-    if (opt.category) scores[CATEGORY_TO_METRIC[opt.category]] -= 8;
+  const q4Selected = collectSelectedOptions(answers, 'q4').filter((opt) => opt.category);
+  const q4Impact = distributeBudget(Q4_BUDGET, q4Selected.length);
+  q4Selected.forEach((opt) => {
+    scores[CATEGORY_TO_METRIC[opt.category!]] -= q4Impact;
   });
 
   METRIC_ORDER.forEach((metric) => {
-    scores[metric] = Math.max(15, Math.min(95, scores[metric]));
+    scores[metric] = Math.max(15, Math.min(95, Math.round(scores[metric])));
   });
 
   return scores;

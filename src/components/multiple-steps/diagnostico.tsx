@@ -45,7 +45,7 @@ type Step = 'intro' | 'question' | 'checkpoint' | 'processing' | 'result';
 type ResultData = {
   painSentence: string;
   profile: DiagnosticoProfile;
-  baseMessage: string;
+  levelName: string;
 };
 
 function emptyAnswers(): Answers {
@@ -221,7 +221,6 @@ export function DiagnosticoForm() {
     const { level, inferred } = pickLevel(answers);
     const info = LEVEL_INFO[level];
     const profile = buildProfile(answers);
-    const name = leadName.trim();
 
     setSubmittingResult(true);
 
@@ -255,13 +254,7 @@ export function DiagnosticoForm() {
 
     setSubmittingResult(false);
 
-    const baseMessage =
-      `Hola Claudio, soy ${name}. Hice el Diagnóstico de Claridad de Puedes Ser Más.\n` +
-      `Lo que me está frenando: ${painSentence}.\n` +
-      `Nivel de mentoría recomendado: ${info.name}.\n` +
-      `WhatsApp: ${leadPhone.trim()}${leadEmail.trim() ? `\nEmail: ${leadEmail.trim()}` : ''}`;
-
-    setResult({ painSentence, profile, baseMessage });
+    setResult({ painSentence, profile, levelName: info.name });
     // Sin leadRowId no hay a qué fila atar la captura, así que no tiene sentido pasar por 'processing'.
     setStep(leadRowId ? 'processing' : 'result');
   }
@@ -269,11 +262,14 @@ export function DiagnosticoForm() {
   const totalSteps = questions.length;
   const progressPct = ((questionIndex + 1) / totalSteps) * 100;
 
-  const ctaMessage = result
-    ? screenshotPageUrl
-      ? `${result.baseMessage}\n${screenshotPageUrl}`
-      : result.baseMessage
-    : '';
+  const name = leadName.trim();
+  let ctaMessage = '';
+  if (result) {
+    const contactLines = `Nivel de mentoría recomendado: ${result.levelName}.\nWhatsApp: ${leadPhone.trim()}${leadEmail.trim() ? `\nEmail: ${leadEmail.trim()}` : ''}`;
+    ctaMessage = screenshotPageUrl
+      ? `Hola Claudio, soy ${name}. Hice el Diagnóstico de Claridad de Puedes Ser Más y este es mi resultado: ${screenshotPageUrl}\n${contactLines}`
+      : `Hola Claudio, soy ${name}. Hice el Diagnóstico de Claridad de Puedes Ser Más.\nLo que me está frenando: ${result.painSentence}.\n${contactLines}`;
+  }
   const ctaHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(ctaMessage)}`;
 
   return (
