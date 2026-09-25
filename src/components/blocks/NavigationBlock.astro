@@ -26,14 +26,15 @@ const links = [
     ]}
   >
     <div class="flex items-center gap-4">
-      <a href="/" aria-label="PUEDES SER MÁS — Inicio">
-        <img
-          src={logoUrl}
-          alt="PUEDES SER MÁS Logo"
-          class:list={['w-auto', minimal ? 'h-10' : 'h-24']}
-          loading="eager"
-        />
-      </a>
+      {
+        minimal ? (
+          <img src={logoUrl} alt="PUEDES SER MÁS Logo" class="h-10 w-auto" loading="eager" />
+        ) : (
+          <a href="/" aria-label="PUEDES SER MÁS — Inicio">
+            <img src={logoUrl} alt="PUEDES SER MÁS Logo" class="h-24 w-auto" loading="eager" />
+          </a>
+        )
+      }
     </div>
 
     {
