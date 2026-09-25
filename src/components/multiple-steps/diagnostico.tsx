@@ -267,7 +267,7 @@ export function DiagnosticoForm() {
   if (result) {
     const contactLines = `Nivel de mentoría recomendado: ${result.levelName}.\nWhatsApp: ${leadPhone.trim()}${leadEmail.trim() ? `\nEmail: ${leadEmail.trim()}` : ''}`;
     ctaMessage = screenshotPageUrl
-      ? `Hola Claudio, soy ${name}. Hice el Diagnóstico de Claridad de Puedes Ser Más y este es mi resultado: ${screenshotPageUrl}\n${contactLines}`
+      ? `Hola Claudio! Quiero agendar una charla contigo sobre tus Mentorías! Ya hice mi diagnóstico.\n\nEste es mi resultado: ${screenshotPageUrl}`
       : `Hola Claudio, soy ${name}. Hice el Diagnóstico de Claridad de Puedes Ser Más.\nLo que me está frenando: ${result.painSentence}.\n${contactLines}`;
   }
   const ctaHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(ctaMessage)}`;
