@@ -1,9 +1,11 @@
 ---
 // Standalone page (no BaseLayout / global.css) so the test looks exactly like the original HTML.
+// Rendered on demand: when prerendered, the coming-soon middleware saw '/balance-2026/' at build
+// time and baked a redirect to '/' into the static file.
 import BalanceApp from '../components/islands/balance/BalanceApp';
 import '../styles/balance-2026.css';
 
-export const prerender = true;
+export const prerender = false;
 
 const title = 'Balance de Liderazgo 2026 · Puedes Ser Más';
 const description =
