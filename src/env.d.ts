@@ -9,6 +9,10 @@ interface ImportMetaEnv {
   readonly PUBLIC_GA_ID: string | undefined;
   readonly ADMISSION_RATE_LIMIT_PER_HOUR: string | undefined;
   readonly IP_HASH_SALT: string | undefined;
+  /** "false" turns off the "Muy pronto" mode and restores the full site. Any other value (or unset) keeps it on. */
+  readonly COMING_SOON: string | undefined;
+  readonly GOOGLE_SHEETS_WEBHOOK_URL: string | undefined;
+  readonly GOOGLE_SHEETS_WEBHOOK_SECRET: string | undefined;
   readonly NODE_ENV: 'development' | 'production' | 'test';
 }
 

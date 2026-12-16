@@ -14,6 +14,7 @@ const ipMap = new Map<string, RateLimitEntry>();
 const DEFAULT_LIMITS: Record<string, number> = {
   admission: 5,
   diagnostico: 20,
+  waitlist: 10,
 };
 
 function getLimit(scope: string): number {
