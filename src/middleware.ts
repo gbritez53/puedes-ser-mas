@@ -10,7 +10,12 @@ const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/logout'];
 // "Muy pronto" mode: the full site stays in the codebase but the public only sees
 // the coming-soon page. Set COMING_SOON=false to restore the full site.
 const COMING_SOON_PAGE = '/proximamente';
-const COMING_SOON_ALLOWED = [COMING_SOON_PAGE, '/api/waitlist', '/politica-de-privacidad'];
+const COMING_SOON_ALLOWED = [
+  COMING_SOON_PAGE,
+  '/api/waitlist',
+  '/politica-de-privacidad',
+  '/balance-2026',
+];
 
 function isComingSoonMode(): boolean {
   return import.meta.env.COMING_SOON !== 'false';
